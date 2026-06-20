@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Language Learning App</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f4;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 20px;
+      text-align: center;
+    }
+
+    #langButtons, #tabButtons {
+      margin-bottom: 16px;
+    }
+
+    button {
+      padding: 10px 18px;
+      margin: 4px;
+      font-size: 14px;
+      border: none;
+      border-radius: 6px;
+      background-color: #ddd;
+      cursor: pointer;
+    }
+
+    button.active {
+      background-color: #2c3e50;
+      color: white;
+    }
+
+    #content {
+      margin-top: 20px;
+    }
+
+    .flashcard {
+      background: white;
+      border-radius: 10px;
+      padding: 40px 20px;
+      font-size: 22px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      cursor: pointer;
+      min-height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .deckNav {
+      margin-top: 16px;
+    }
+
+    .quiz-options button {
+      display: block;
+      width: 100%;
+      margin: 8px 0;
+      background-color: #eee;
+      text-align: left;
+      padding: 12px;
+    }
+
+    .correct { background-color: #4caf50 !important; color: white; }
+    .wrong { background-color: #e74c3c !important; color: white; }
+  </style>
+</head>
+<body>
+
+  <h1>Language Learning App</h1>
+
+  <div id="langButtons">
+    <button class="langBtn" data-lang="spanish">Spanish</button>
+    <button class="langBtn" data-lang="french">French</button>
+  </div>
+
+  <div id="tabButtons">
+    <button class="tabBtn" data-tab="vocabulary">Vocabulary</button>
+    <button class="tabBtn" data-tab="phrases">Phrases</button>
+    <button class="tabBtn" data-tab="quiz">Quiz</button>
+  </div>
+
+  <div id="content"></div>
+   <script>
+    const data = {
+      spanish: {
+        vocabulary: [
+          { term: "hola", translation: "hello", pron: "OH-lah" },
+          { term: "gracias", translation: "thank you", pron: "GRAH-syahs" },
+          { term: "agua", translation: "water", pron: "AH-gwah" },
+          { term: "amigo", translation: "friend", pron: "ah-MEE-goh" },
+          { term: "casa", translation: "house", pron: "KAH-sah" },
+          { term: "libro", translation: "book", pron: "LEE-broh" }
+        ],
+        phrases: [
+          { term: "¿Cómo estás?", translation: "How are you?", pron: "KOH-moh ehs-TAHS" },
+          { term: "Mucho gusto", translation: "Nice to meet you", pron: "MOO-choh GOOS-toh" },
+          { term: "No entiendo", translation: "I don't understand", pron: "noh en-TYEN-doh" },
+          { term: "De nada", translation: "You're welcome", pron: "deh NAH-dah" }
+        ]
+      },
+      french: {
+        vocabulary: [
+          { term: "bonjour", translation: "hello", pron: "bohn-ZHOOR" },
+          { term: "merci", translation: "thank you", pron: "mehr-SEE" },
+          { term: "eau", translation: "water", pron: "OH" },
+          { term: "ami", translation: "friend", pron: "ah-MEE" },
+          { term: "maison", translation: "house", pron: "meh-ZOHN" },
+          { term: "livre", translation: "book", pron: "LEEVR" }
+        ],
+        phrases: [
+          { term: "Comment ça va?", translation: "How are you?", pron: "koh-MAHN sah VAH" },
+          { term: "Enchanté", translation: "Nice to meet you", pron: "ahn-shahn-TAY" },
+          { term: "Je ne comprends pas", translation: "I don't understand", pron: "zhuh nuh kohm-PRAHN pah" },
+          { term: "De rien", translation: "You're welcome", pron: "duh RYEN" }
+        ]
+      }
+    };
+
+    let currentLang = "spanish";
+    let currentTab = "vocabulary";
+    let cardIndex = 0;
+    let flipped = false;
+
+    const langButtons = document.querySelectorAll(".langBtn");
+    const tabButtons = document.querySelectorAll(".tabBtn");
+    const content = document.getElementById("content");
+
+    langButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        langButtons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentLang = btn.dataset.lang;
+        cardIndex = 0;
+        flipped = false;
+        render();
+      });
+    });
+
+    tabButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        tabButtons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentTab = btn.dataset.tab;
+        cardIndex = 0;
+        flipped = false;
+        render();
+      });
+    });
+
+    function render() {
+      if (currentTab === "vocabulary" || currentTab === "phrases") {
+        renderFlashcards();
+      } else if (currentTab === "quiz") {
+        startQuiz();
+      }
+    }
+    function renderFlashcards() {
+      const list = data[currentLang][currentTab];
+      const item = list[cardIndex];
+
+      content.innerHTML = `
+        <p style="font-size:13px;color:#777;">Card ${cardIndex + 1} / ${list.length}</p>
+        <div class="flashcard" id="flashcard">
+          ${flipped
+            ? `<div><strong>${item.translation}</strong><br><span style="font-size:14px;color:#777;">/ ${item.pron} /</span></div>`
+            : `<div>${item.term}</div>`
+          }
+        </div>
+        <div class="deckNav">
+          <button id="prevBtn">◂ Previous</button>
+          <button id="nextBtn">Next ▸</button>
+        </div>
+      `;
+
+      document.getElementById("flashcard").addEventListener("click", () => {
+        flipped = !flipped;
+        renderFlashcards();
+      });
+
+      document.getElementById("prevBtn").addEventListener("click", () => {
+        cardIndex = (cardIndex - 1 + list.length) % list.length;
+        flipped = false;
+        renderFlashcards();
+      });
+
+      document.getElementById("nextBtn").addEventListener("click", () => {
+        cardIndex = (cardIndex + 1) % list.length;
+        flipped = false;
+        renderFlashcards();
+      });
+    }
+    let quizQuestions = [];
+    let quizIndex = 0;
+    let quizScore = 0;
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function buildQuizQuestions() {
+      const pool = [...data[currentLang].vocabulary, ...data[currentLang].phrases];
+      const shuffled = shuffle(pool);
+      const chosen = shuffled.slice(0, 5);
+
+      return chosen.map(item => {
+        const wrongPool = pool.filter(p => p.term !== item.term);
+        const distractors = shuffle(wrongPool).slice(0, 3).map(p => p.translation);
+        const options = shuffle([item.translation, ...distractors]);
+        return { term: item.term, answer: item.translation, options: options };
+      });
+    }
+
+    function startQuiz() {
+      quizQuestions = buildQuizQuestions();
+      quizIndex = 0;
+      quizScore = 0;
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      if (quizIndex >= quizQuestions.length) {
+        content.innerHTML = `
+          <h2>${quizScore} / ${quizQuestions.length}</h2>
+          <p>Quiz complete!</p>
+          <button id="retryBtn">Try Again</button>
+        `;
+        document.getElementById("retryBtn").addEventListener("click", startQuiz);
+        return;
+      }
+
+      const q = quizQuestions[quizIndex];
+
+      content.innerHTML = `
+        <p style="font-size:13px;color:#777;">Question ${quizIndex + 1} / ${quizQuestions.length}</p>
+        <h2>${q.term}</h2>
+        <p>What does this mean?</p>
+        <div class="quiz-options">
+          ${q.options.map(opt => `<button class="optBtn">${opt}</button>`).join("")}
+        </div>
+      `;
+
+      document.querySelectorAll(".optBtn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const chosen = btn.textContent;
+          document.querySelectorAll(".optBtn").forEach(b => b.disabled = true);
+
+          if (chosen === q.answer) {
+            btn.classList.add("correct");
+            quizScore++;
+          } else {
+            btn.classList.add("wrong");
+            document.querySelectorAll(".optBtn").forEach(b => {
+              if (b.textContent === q.answer) b.classList.add("correct");
+            });
+          }
+
+          setTimeout(() => {
+            quizIndex++;
+            renderQuizQuestion();
+          }, 1000);
+        });
+      });
+    }
+
+    // Start the app with Spanish + Vocabulary active by default
+    langButtons[0].classList.add("active");
+    tabButtons[0].classList.add("active");
+    render();
+  </script>
+</body>
+</html>
